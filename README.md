@@ -7,8 +7,6 @@ You do not have to read all the files.
 The `.mmd` and `.md` files are the source of truth. Khipu has no database, no index and no configuration file.
 Each command reads the files again.
 
-The full specification is in [SPEC.md](SPEC.md).
-
 ## Install
 
 You must have a Rust toolchain installed.
