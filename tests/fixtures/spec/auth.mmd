@@ -1,0 +1,6 @@
+flowchart TD
+    %% @doc auth_login docs/login.md
+    auth_start[Authentication] --> auth_login[Login]
+    auth_login -->|success| app_home
+    auth_login -->|failure| auth_error[Invalid credentials]
+    auth_error --> auth_login

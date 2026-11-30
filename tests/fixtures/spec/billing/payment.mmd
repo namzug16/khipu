@@ -1,0 +1,5 @@
+flowchart TD
+    %% @doc payment_start ../docs/payment.md
+    payment_start[Payment] -->|approved| payment_invoice[Invoice]
+    payment_start -->|rejected| payment_retry[Retry]
+    payment_retry --> payment_start
