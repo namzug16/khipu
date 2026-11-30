@@ -123,6 +123,16 @@ fn run(command: &Command, root: &Path, format: Format) -> Result<(String, u8), C
         Format::Text => output::render_text(value),
         _ => output::render_json(value),
     };
+    let with_version = |text: &str| text.replace("{version}", env!("CARGO_PKG_VERSION"));
+    match command {
+        Command::Agent => return Ok((with_version(include_str!("guide/agent.txt")), 0)),
+        Command::Conventions => return Ok((with_version(include_str!("guide/conventions.txt")), 0)),
+        Command::Schema { command } => {
+            let schema = cli::schema_json(command.as_deref()).map_err(CliError::Usage)?;
+            return Ok((output::render_json(&schema), 0));
+        }
+        _ => {}
+    }
     if let Command::Validate = command {
         let (_, diagnostics) = load(root)?;
         let exit_code = if has_errors(&diagnostics) { 1 } else { 0 };
@@ -264,6 +274,8 @@ fn query(workspace: &Workspace, command: &Command) -> Result<(Value, Option<Grap
             let value = json!({"schema_version": version, "command": "reachable", "from": args.from, "to": args.to, "reachable": reachable});
             Ok((value, None))
         }
-        Command::Validate => unreachable!("validate does not need a valid graph and is handled in run"),
+        Command::Agent | Command::Conventions | Command::Schema { .. } | Command::Validate => {
+            unreachable!("commands without a valid graph are handled in run")
+        }
     }
 }

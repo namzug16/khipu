@@ -1,0 +1,79 @@
+KHIPU AUTHORING CONVENTIONS (kh {version})
+
+FILES
+- Khipu reads every *.mmd file under the workspace root, in lexical order.
+- It skips hidden directories, node_modules, target and all symlinks.
+- Each .mmd file holds one flowchart. Markdown files are not scanned for
+  diagrams.
+
+DIAGRAM DECLARATION
+The first line that is not a comment must be:
+  flowchart [TB|TD|BT|RL|LR]
+  graph [TB|TD|BT|RL|LR]
+Other diagram types are UNSUPPORTED_SYNTAX. The orientation does not change
+edge direction.
+
+NODES
+- ID: [A-Za-z_][A-Za-z0-9_]*, case-sensitive, global in the workspace.
+  Use descriptive IDs (auth_login, not A).
+- Definition: an ID with a label. Supported shapes:
+    id[Label]  id(Label)  id{Label}  id([Label])  id[[Label]]
+    id[(Label)]  id((Label))  id{{Label}}  id>Label]
+  A label can be in double quotes: id["Label (with brackets)"].
+- Reference: a bare ID. A bare ID alone on a line is a reference too.
+- Every ID needs exactly one definition in the workspace. A second labeled
+  definition is DUPLICATE_NODE, also when the label is the same.
+- A reference without a definition is UNRESOLVED_NODE.
+- A :::className suffix is accepted and ignored.
+
+EDGES
+- Directed arrows: -->  --->  ==>  -.->  (longer variants are accepted).
+- Edge labels: a -->|label| b   or   a -- label --> b
+- Chains: a --> b --> c makes two edges.
+- Several statements on one line: a --> b; b --> c
+- Repeated edges are kept, each with its own source location. The same edge
+  with the same label twice is a DUPLICATE_EDGE warning.
+- Cycles are valid.
+
+COMMENTS AND DIRECTIVES
+- A line that starts with %% is a comment.
+- %% @doc NODE_ID PATH attaches a Markdown file to a node.
+  * PATH is relative to the .mmd file. Use double quotes for spaces:
+    %% @doc auth_login "docs/login flow.md"
+  * PATH must be a readable UTF-8 .md file inside the workspace.
+    Absolute paths, paths outside the workspace and symlinks are errors.
+  * The node can be defined in any diagram, but it must exist.
+  * A node can have many @doc lines. Duplicate pairs are merged.
+- Any other %% @name line is INVALID_DIRECTIVE.
+
+IGNORED (styling only)
+  style ...   classDef ...   class ...   linkStyle ...
+
+NOT SUPPORTED (UNSUPPORTED_SYNTAX)
+  subgraph / end / direction, click, the & operator, undirected links
+  (---, ===, -.-, ~~~), circle and cross arrows (--o, --x), bidirectional
+  arrows (<-->), HTML in labels, other diagram types.
+
+DIAGNOSTICS (kh validate)
+  INVALID_SYNTAX            error    Invalid supported Mermaid syntax
+  UNSUPPORTED_SYNTAX        error    Construct outside the supported subset
+  DUPLICATE_NODE            error    More than one canonical definition
+  UNRESOLVED_NODE           error    Reference without a canonical definition
+  INVALID_NODE_ID           error    ID violates the ID pattern
+  INVALID_DIRECTIVE         error    Unknown or malformed directive
+  INVALID_EXPANSION_TARGET  error    @doc names a node that does not exist
+  MISSING_EXPANSION         error    Markdown file missing or unreadable
+  INVALID_EXPANSION_PATH    error    Path escapes the workspace or breaks rules
+  DUPLICATE_EDGE            warning  Same endpoints and label repeated
+  EMPTY_WORKSPACE           warning  No .mmd files found
+A line with an error adds nothing to the graph.
+
+EXAMPLE
+auth.mmd:
+  flowchart TD
+      %% @doc auth_login docs/login.md
+      auth_start[Authentication] --> auth_login[Login]
+      auth_login -->|success| app_home
+app.mmd:
+  flowchart TD
+      app_home[Home] --> app_settings[Settings]

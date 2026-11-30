@@ -2,8 +2,11 @@
 
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Arg, Args, CommandFactory, Parser, Subcommand, ValueEnum};
 use khipu::graph::Direction;
+use serde_json::{Value, json};
+
+use crate::output::SCHEMA_VERSION;
 
 #[derive(Parser)]
 #[command(
@@ -44,6 +47,15 @@ impl Format {
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// Print the embedded agent onboarding guide. Works without a workspace.
+    Agent,
+    /// Print the exact graph authoring and linking rules. Works without a workspace.
+    Conventions,
+    /// Print machine-readable command definitions as JSON. Works without a workspace.
+    Schema {
+        /// Limit the output to one command.
+        command: Option<String>,
+    },
     /// Summarize the workspace: files, node and edge counts, expansions and components.
     Overview,
     /// List indexed diagrams with summary counts.
@@ -173,6 +185,9 @@ impl From<DirectionArg> for Direction {
 impl Command {
     pub fn name(&self) -> &'static str {
         match self {
+            Command::Agent => "agent",
+            Command::Conventions => "conventions",
+            Command::Schema { .. } => "schema",
             Command::Overview => "overview",
             Command::List => "list",
             Command::Nodes => "nodes",
@@ -210,11 +225,20 @@ pub struct CommandSpec {
     pub example: &'static str,
 }
 
+const DOCUMENTATION: &[Format] = &[Format::Text];
 const DATA: &[Format] = &[Format::Json, Format::Text];
 const GRAPH: &[Format] = &[Format::Json, Format::Text, Format::Mermaid];
 const GRAPH_OUTPUT: &str = "{schema_version, command, root, nodes: [Node], edges: [Edge], documents?: {path: markdown}}";
 
 pub const COMMAND_SPECS: &[CommandSpec] = &[
+    CommandSpec { name: "agent", formats: DOCUMENTATION, output: "plain text guide", example: "kh agent" },
+    CommandSpec { name: "conventions", formats: DOCUMENTATION, output: "plain text rules", example: "kh conventions" },
+    CommandSpec {
+        name: "schema",
+        formats: &[Format::Json],
+        output: "{schema_version, tool, version, global_options: [Option], commands: [{name, about, arguments, options, formats, default_format, output, example}], types, exit_codes}",
+        example: "kh schema descendants",
+    },
     CommandSpec {
         name: "overview",
         formats: DATA,
@@ -273,4 +297,82 @@ pub const COMMAND_SPECS: &[CommandSpec] = &[
 
 pub fn command_spec(name: &str) -> Option<&'static CommandSpec> {
     COMMAND_SPECS.iter().find(|spec| spec.name == name)
+}
+
+/// Command definitions for `kh schema`, read from the same clap definitions that parse the arguments.
+pub fn schema_json(only_command: Option<&str>) -> Result<Value, String> {
+    let root = Cli::command();
+    let global_options: Vec<Value> = root.get_arguments().filter(|argument| argument.is_global_set()).map(argument_json).collect();
+    let commands: Vec<Value> = root
+        .get_subcommands()
+        .filter(|command| only_command.is_none_or(|name| command.get_name() == name))
+        .filter_map(|command| {
+            let spec = command_spec(command.get_name())?;
+            let (arguments, options): (Vec<&Arg>, Vec<&Arg>) =
+                command.get_arguments().partition(|argument| argument.is_positional());
+            Some(json!({
+                "name": spec.name,
+                "about": command.get_about().map(|about| about.to_string()),
+                "arguments": arguments.into_iter().map(argument_json).collect::<Vec<_>>(),
+                "options": options.into_iter().map(argument_json).collect::<Vec<_>>(),
+                "formats": spec.formats.iter().map(|format| format.as_str()).collect::<Vec<_>>(),
+                "default_format": spec.formats[0].as_str(),
+                "output": spec.output,
+                "example": spec.example,
+            }))
+        })
+        .collect();
+    if commands.is_empty() {
+        let names: Vec<&str> = COMMAND_SPECS.iter().map(|spec| spec.name).collect();
+        return Err(format!("unknown command '{}'; known commands: {}", only_command.unwrap_or_default(), names.join(", ")));
+    }
+    Ok(json!({
+        "schema_version": SCHEMA_VERSION,
+        "tool": "kh",
+        "version": env!("CARGO_PKG_VERSION"),
+        "global_options": global_options,
+        "commands": commands,
+        "types": {
+            "Node": "{id, label, definition: SourceLocation, references: [SourceLocation], expansions: [path]}",
+            "Edge": "{from, to, label: string|null, source: SourceLocation}",
+            "SourceLocation": "{file (workspace-relative, / separators), line (1-based), column (1-based, bytes)}",
+            "Diagnostic": "{severity: error|warning, code, message, location: SourceLocation|null, related: [SourceLocation]}",
+            "Error": "{schema_version, error: {code, message, recovery, suggestions?, diagnostics?}} on stderr",
+        },
+        "exit_codes": {
+            "0": "success or valid workspace (warnings allowed)",
+            "1": "invalid graph or failed validation",
+            "2": "invalid arguments or unsupported format",
+            "3": "requested node not found",
+            "4": "filesystem or internal failure",
+        },
+    }))
+}
+
+fn argument_json(argument: &Arg) -> Value {
+    let takes_value = argument.get_action().takes_values();
+    let possible_values: Vec<String> =
+        argument.get_possible_values().iter().map(|value| value.get_name().to_string()).collect();
+    let value_type = if !takes_value {
+        "boolean"
+    } else if !possible_values.is_empty() {
+        "enum"
+    } else if argument.get_value_names().is_some_and(|names| names.iter().any(|name| name == "N")) {
+        "integer"
+    } else {
+        "string"
+    };
+    let name = match argument.get_long() {
+        Some(long) => format!("--{long}"),
+        None => argument.get_id().to_string().to_uppercase(),
+    };
+    let default = argument.get_default_values().first().filter(|_| takes_value).map(|value| value.to_string_lossy().to_string());
+    json!({
+        "name": name,
+        "type": value_type,
+        "required": argument.is_required_set(),
+        "default": default,
+        "possible_values": if takes_value { possible_values } else { Vec::new() },
+        "help": argument.get_help().map(|help| help.to_string()),
+    })
 }
