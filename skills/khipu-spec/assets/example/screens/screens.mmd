@@ -1,0 +1,6 @@
+flowchart TD
+    %% @doc screen_note_list note-list.md
+    %% @doc screen_note_editor note-editor.md
+    screen_note_list[Note list] -->|navigates_to| screen_note_editor[Note editor]
+    screen_note_editor -->|navigates_to| screen_note_list
+    screen_note_editor -->|reads| entity_note
