@@ -3,3 +3,4 @@
 pub mod diagnostic;
 pub mod workspace;
 pub mod mermaid;
+pub mod graph;
