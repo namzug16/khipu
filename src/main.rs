@@ -138,6 +138,11 @@ fn run(command: &Command, root: &Path, format: Format) -> Result<(String, u8), C
         let exit_code = if has_errors(&diagnostics) { 1 } else { 0 };
         return Ok((render(&output::validation_json(&diagnostics)), exit_code));
     }
+    if let Command::Export = command {
+        let (workspace, diagnostics) = load(root)?;
+        let documents = documents_json(&workspace, workspace.nodes.keys())?;
+        return Ok((render(&output::export_json(&workspace, &diagnostics, documents)), 0));
+    }
 
     let (workspace, diagnostics) = load(root)?;
     if has_errors(&diagnostics) {
@@ -274,7 +279,7 @@ fn query(workspace: &Workspace, command: &Command) -> Result<(Value, Option<Grap
             let value = json!({"schema_version": version, "command": "reachable", "from": args.from, "to": args.to, "reachable": reachable});
             Ok((value, None))
         }
-        Command::Agent | Command::Conventions | Command::Schema { .. } | Command::Validate => {
+        Command::Agent | Command::Conventions | Command::Schema { .. } | Command::Validate | Command::Export => {
             unreachable!("commands without a valid graph are handled in run")
         }
     }

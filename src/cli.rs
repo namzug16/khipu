@@ -93,6 +93,8 @@ pub enum Command {
     Subgraph(SubgraphArgs),
     /// Check syntax, linking and expansions. Reports every error and warning.
     Validate,
+    /// The whole workspace in one result: diagrams, nodes, edges, diagnostics and Markdown. Works with errors.
+    Export,
 }
 
 #[derive(Args)]
@@ -202,6 +204,7 @@ impl Command {
             Command::Reachable(_) => "reachable",
             Command::Subgraph(_) => "subgraph",
             Command::Validate => "validate",
+            Command::Export => "export",
         }
     }
 
@@ -292,6 +295,12 @@ pub const COMMAND_SPECS: &[CommandSpec] = &[
         formats: DATA,
         output: "{schema_version, command, valid, error_count, warning_count, diagnostics: [Diagnostic]}",
         example: "kh validate",
+    },
+    CommandSpec {
+        name: "export",
+        formats: &[Format::Json],
+        output: "{schema_version, command, valid, diagrams: [{file, definitions, references, edges, expansions}], nodes: [Node], edges: [Edge], diagnostics: [Diagnostic], documents: {path: markdown}}",
+        example: "kh export",
     },
 ];
 

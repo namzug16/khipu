@@ -78,8 +78,8 @@ pub fn overview_json(workspace: &Workspace) -> Value {
     })
 }
 
-pub fn list_json(workspace: &Workspace) -> Value {
-    let diagrams: Vec<Value> = workspace
+fn diagrams_json(workspace: &Workspace) -> Vec<Value> {
+    workspace
         .diagrams
         .iter()
         .map(|diagram| {
@@ -91,8 +91,25 @@ pub fn list_json(workspace: &Workspace) -> Value {
                 "expansions": diagram.expansions,
             })
         })
-        .collect();
-    json!({"schema_version": SCHEMA_VERSION, "command": "list", "diagrams": diagrams})
+        .collect()
+}
+
+pub fn list_json(workspace: &Workspace) -> Value {
+    json!({"schema_version": SCHEMA_VERSION, "command": "list", "diagrams": diagrams_json(workspace)})
+}
+
+/// The graph contains only the parts that linked correctly, so an invalid workspace exports a partial graph.
+pub fn export_json(workspace: &Workspace, diagnostics: &[Diagnostic], documents: Value) -> Value {
+    json!({
+        "schema_version": SCHEMA_VERSION,
+        "command": "export",
+        "valid": !diagnostics.iter().any(|diagnostic| diagnostic.severity == Severity::Error),
+        "diagrams": diagrams_json(workspace),
+        "nodes": nodes_json(workspace, workspace.nodes.keys()),
+        "edges": workspace.edges.iter().map(edge_json).collect::<Vec<_>>(),
+        "diagnostics": diagnostics.iter().map(diagnostic_json).collect::<Vec<_>>(),
+        "documents": documents,
+    })
 }
 
 pub fn validation_json(diagnostics: &[Diagnostic]) -> Value {

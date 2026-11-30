@@ -105,3 +105,23 @@ fn expansion_paths_cannot_leave_the_workspace() {
         report["diagnostics"].as_array().unwrap().iter().map(|d| d["code"].as_str().unwrap()).collect();
     assert_eq!(codes, ["INVALID_EXPANSION_PATH", "INVALID_EXPANSION_PATH"]);
 }
+
+#[test]
+fn export_returns_the_whole_graph_and_its_documents() {
+    let result = json(&kh("spec", &["export"]));
+    assert_eq!(result["valid"], true);
+    let nodes = json(&kh("spec", &["nodes"]));
+    assert_eq!(result["nodes"], nodes["nodes"]);
+    for node in result["nodes"].as_array().unwrap() {
+        for path in node["expansions"].as_array().unwrap() {
+            assert!(result["documents"][path.as_str().unwrap()].is_string());
+        }
+    }
+}
+
+#[test]
+fn export_works_on_an_invalid_workspace() {
+    let result = json(&kh("unresolved", &["export"]));
+    assert_eq!(result["valid"], false);
+    assert!(result["diagnostics"].to_string().contains("UNRESOLVED_NODE"));
+}
