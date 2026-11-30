@@ -20,7 +20,7 @@ pub struct Cli {
     #[arg(long, global = true, value_name = "PATH", default_value = ".")]
     pub dir: PathBuf,
 
-    /// Output format. Default: json for graph and validation commands, text for documentation.
+    /// Output format. Default: json for graph and validation commands, text for documentation. html: export only.
     #[arg(long, global = true, value_enum)]
     pub format: Option<Format>,
 
@@ -33,6 +33,7 @@ pub enum Format {
     Json,
     Text,
     Mermaid,
+    Html,
 }
 
 impl Format {
@@ -41,6 +42,7 @@ impl Format {
             Format::Json => "json",
             Format::Text => "text",
             Format::Mermaid => "mermaid",
+            Format::Html => "html",
         }
     }
 }
@@ -93,6 +95,18 @@ pub enum Command {
     Subgraph(SubgraphArgs),
     /// Check syntax, linking and expansions. Reports every error and warning.
     Validate,
+    /// The whole workspace in one result: diagrams, nodes, edges, diagnostics and Markdown. Works with errors.
+    /// --format html writes a self-contained interactive viewer.
+    Export,
+    /// Serve the interactive viewer on 127.0.0.1. The page follows edits to the files. Works with errors.
+    Ui {
+        /// Port to listen on. 0 picks a free port.
+        #[arg(long, value_name = "N", default_value_t = 4747)]
+        port: u16,
+        /// Do not open a browser.
+        #[arg(long)]
+        no_open: bool,
+    },
 }
 
 #[derive(Args)]
@@ -202,6 +216,8 @@ impl Command {
             Command::Reachable(_) => "reachable",
             Command::Subgraph(_) => "subgraph",
             Command::Validate => "validate",
+            Command::Export => "export",
+            Command::Ui { .. } => "ui",
         }
     }
 
@@ -292,6 +308,18 @@ pub const COMMAND_SPECS: &[CommandSpec] = &[
         formats: DATA,
         output: "{schema_version, command, valid, error_count, warning_count, diagnostics: [Diagnostic]}",
         example: "kh validate",
+    },
+    CommandSpec {
+        name: "export",
+        formats: &[Format::Json, Format::Html],
+        output: "{schema_version, command, valid, diagrams: [{file, definitions, references, edges, expansions}], nodes: [Node], edges: [Edge], diagnostics: [Diagnostic], documents: {path: markdown}}",
+        example: "kh export --format html > workspace.html",
+    },
+    CommandSpec {
+        name: "ui",
+        formats: DOCUMENTATION,
+        output: "serves the viewer until stopped; prints the URL on stderr",
+        example: "kh ui --port 4747",
     },
 ];
 

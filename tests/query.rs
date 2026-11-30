@@ -105,3 +105,40 @@ fn expansion_paths_cannot_leave_the_workspace() {
         report["diagnostics"].as_array().unwrap().iter().map(|d| d["code"].as_str().unwrap()).collect();
     assert_eq!(codes, ["INVALID_EXPANSION_PATH", "INVALID_EXPANSION_PATH"]);
 }
+
+#[test]
+fn export_returns_the_whole_graph_and_its_documents() {
+    let result = json(&kh("spec", &["export"]));
+    assert_eq!(result["valid"], true);
+    let nodes = json(&kh("spec", &["nodes"]));
+    assert_eq!(result["nodes"], nodes["nodes"]);
+    for node in result["nodes"].as_array().unwrap() {
+        for path in node["expansions"].as_array().unwrap() {
+            assert!(result["documents"][path.as_str().unwrap()].is_string());
+        }
+    }
+}
+
+#[test]
+fn export_works_on_an_invalid_workspace() {
+    let result = json(&kh("unresolved", &["export"]));
+    assert_eq!(result["valid"], false);
+    assert!(result["diagnostics"].to_string().contains("UNRESOLVED_NODE"));
+}
+
+#[test]
+fn html_export_embeds_the_json_export() {
+    let html = kh("spec", &["export", "--format", "html"]);
+    assert_eq!(html.exit_code, 0, "stderr: {}", html.stderr);
+    let start = html.stdout.find(r#"<script id="khipu-data" type="application/json">"#).unwrap();
+    let data = &html.stdout[start..];
+    let data = &data[data.find('>').unwrap() + 1..data.find("</script>").unwrap()];
+    let embedded: Value = serde_json::from_str(data).unwrap();
+    assert_eq!(embedded, json(&kh("spec", &["export"])));
+}
+
+#[test]
+fn html_format_is_only_for_export() {
+    let run = kh("spec", &["nodes", "--format", "html"]);
+    assert_eq!(run.exit_code, 2);
+}

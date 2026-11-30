@@ -78,8 +78,8 @@ pub fn overview_json(workspace: &Workspace) -> Value {
     })
 }
 
-pub fn list_json(workspace: &Workspace) -> Value {
-    let diagrams: Vec<Value> = workspace
+fn diagrams_json(workspace: &Workspace) -> Vec<Value> {
+    workspace
         .diagrams
         .iter()
         .map(|diagram| {
@@ -91,8 +91,25 @@ pub fn list_json(workspace: &Workspace) -> Value {
                 "expansions": diagram.expansions,
             })
         })
-        .collect();
-    json!({"schema_version": SCHEMA_VERSION, "command": "list", "diagrams": diagrams})
+        .collect()
+}
+
+pub fn list_json(workspace: &Workspace) -> Value {
+    json!({"schema_version": SCHEMA_VERSION, "command": "list", "diagrams": diagrams_json(workspace)})
+}
+
+/// The graph contains only the parts that linked correctly, so an invalid workspace exports a partial graph.
+pub fn export_json(workspace: &Workspace, diagnostics: &[Diagnostic], documents: Value) -> Value {
+    json!({
+        "schema_version": SCHEMA_VERSION,
+        "command": "export",
+        "valid": !diagnostics.iter().any(|diagnostic| diagnostic.severity == Severity::Error),
+        "diagrams": diagrams_json(workspace),
+        "nodes": nodes_json(workspace, workspace.nodes.keys()),
+        "edges": workspace.edges.iter().map(edge_json).collect::<Vec<_>>(),
+        "diagnostics": diagnostics.iter().map(diagnostic_json).collect::<Vec<_>>(),
+        "documents": documents,
+    })
 }
 
 pub fn validation_json(diagnostics: &[Diagnostic]) -> Value {
@@ -111,6 +128,17 @@ pub fn render_json(value: &Value) -> String {
     let mut text = serde_json::to_string_pretty(value).expect("JSON values always serialize");
     text.push('\n');
     text
+}
+
+/// The viewer app from `ui/`, built by `make ui` into one file with a placeholder for the data.
+pub const VIEWER: &str = include_str!("../ui/dist/index.html");
+const VIEWER_DATA_PLACEHOLDER: &str = "\"__KHIPU_DATA__\"";
+
+/// Puts the export into the viewer's JSON data tag.
+pub fn render_viewer(export: &Value) -> String {
+    // `<` as \u003c stays valid JSON, and `</script>` in a label or document cannot close the data tag.
+    let data = serde_json::to_string(export).expect("JSON values always serialize").replace('<', "\\u003c");
+    VIEWER.replacen(VIEWER_DATA_PLACEHOLDER, &data, 1)
 }
 
 /// Exports a self-contained flowchart: every node defined once with its canonical label.
@@ -205,5 +233,22 @@ fn inline(value: &Value) -> Option<String> {
             Some(items.iter().map(|item| inline(item).unwrap_or_default()).collect::<Vec<_>>().join(", "))
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn viewer_has_exactly_one_data_placeholder() {
+        assert_eq!(VIEWER.matches(VIEWER_DATA_PLACEHOLDER).count(), 1, "run make ui");
+    }
+
+    #[test]
+    fn viewer_data_cannot_close_its_script_tag() {
+        let html = render_viewer(&json!({"label": "</script><script>alert(1)</script>"}));
+        assert!(!html.contains("</script><script>alert"));
+        assert!(html.contains(r#"{"label":"\u003c/script>\u003cscript>alert(1)\u003c/script>"}"#));
     }
 }

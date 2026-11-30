@@ -1,4 +1,4 @@
-.PHONY: install uninstall install-skill uninstall-skill test-skill
+.PHONY: install uninstall install-skill uninstall-skill test-skill ui test-ui check-ui
 
 SKILL_DIRS ?= $(HOME)/.claude/skills $(HOME)/.agents/skills
 
@@ -18,3 +18,14 @@ uninstall-skill:
 
 test-skill:
 	cd skills/khipu-spec/scripts && python3 -B test_lint_spec.py
+
+# Builds the viewer into ui/dist/index.html, which kh embeds. Commit the result.
+ui:
+	cd ui && bun install --frozen-lockfile && bun run build
+
+test-ui:
+	cd ui && bun test
+
+# Fails if the committed viewer is older than the ui/ sources.
+check-ui: ui
+	git diff --exit-code ui/dist/index.html

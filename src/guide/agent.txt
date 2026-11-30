@@ -32,6 +32,8 @@ directories, node_modules, target and symlinks.
   kh reachable FROM TO        true or false.
   kh list                     Diagrams and their counts.
   kh nodes                    All nodes. This output can be large.
+  kh export                   All nodes, edges, diagnostics and Markdown. This
+                              output is very large. Works with errors.
 
 Options:
   --depth N            Maximum edges to traverse. 0 gives only the root.
@@ -40,6 +42,12 @@ Options:
   --expand             Add the full Markdown of the returned nodes, in the
                        "documents" field. Use it only when you need details.
   --format F           json (default), text, or mermaid (graph results only).
+                       html (export only) gives an interactive viewer for a
+                       person. Do not read it yourself.
+
+To show the graph to a person, tell them to run "kh ui". It serves a viewer
+in the browser that follows edits. It does not stop by itself, so do not run
+it in a command that you wait for.
   --dir PATH           Workspace root. Default: current directory.
 
 Typical session:
