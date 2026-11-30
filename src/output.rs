@@ -181,7 +181,7 @@ fn write_field(text: &mut String, key: &str, value: &Value, indent: usize) {
 
 /// One-line form for scalars and the well-known result objects.
 fn inline(value: &Value) -> Option<String> {
-    let field = |name: &str| value.get(name).and_then(|field| inline(field)).unwrap_or_default();
+    let field = |name: &str| value.get(name).and_then(inline).unwrap_or_default();
     match value {
         Value::Null => Some("-".to_string()),
         Value::String(text) => Some(text.clone()),
