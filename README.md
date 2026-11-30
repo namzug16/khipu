@@ -189,6 +189,26 @@ Run kh agent before exploring or modifying its knowledge.
 | `kh conventions` | Exact authoring rules |
 | `kh schema [COMMAND]` | Command definitions and output shapes as JSON |
 
+## Application specifications (khipu-spec skill)
+
+The `khipu-spec` skill in `skills/khipu-spec` uses Khipu to keep a specification of an application that does not depend on a technology.
+With it, an agent can:
+
+- Make a `spec/` workspace from the repository of an existing application.
+- Make the specification agree with changed code.
+- Make the application again with a different technology from the specification.
+
+```bash
+make install-skill     # links the skill into ~/.claude/skills and ~/.agents/skills
+make uninstall-skill
+make test-skill        # tests the convention check
+```
+
+Then, in the repository of your application, ask your agent: "Make a khipu spec of this app."
+
+The conventions (node prefixes, edge vocabulary, Markdown templates) are in `skills/khipu-spec/assets/AGENTS.md`.
+The skill copies that file into each specification. Thus an agent can use the specification without the skill.
+
 ## Development
 
 ```bash
