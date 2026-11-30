@@ -1,0 +1,6 @@
+flowchart TD
+    %% @doc app app.md
+    %% @doc feature_notes features/notes/notes.md
+    app[Notes] -->|contains| feature_notes[Manage notes]
+    app -->|contains| screen_note_list
+    app -->|contains| screen_note_editor

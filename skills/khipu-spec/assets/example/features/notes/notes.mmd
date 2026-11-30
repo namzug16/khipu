@@ -1,0 +1,13 @@
+flowchart TD
+    %% @doc action_notes_create create.md
+    feature_notes -->|contains| action_notes_create[Create note]
+    feature_notes -->|contains| action_notes_delete[Delete note]
+    screen_note_list -->|provides| action_notes_create
+    screen_note_list -->|provides| action_notes_delete
+    action_notes_create -->|enforces| rule_note_title_required
+    action_notes_create -->|writes| entity_note
+    action_notes_create -->|on_success| screen_note_editor
+    action_notes_create -->|on_failure| error_notes_title_missing[Title is missing]
+    action_notes_delete -->|writes| entity_note
+    action_notes_delete -->|requires| unknown_notes_delete_confirmation[Is a confirmation necessary before delete?]
+    %% @doc unknown_notes_delete_confirmation delete-confirmation.md
