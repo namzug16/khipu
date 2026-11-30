@@ -143,6 +143,26 @@ kh --dir examples/broken validate --format text   # all diagnostic types, exit c
 
 Graph queries fail while the workspace has errors. Run `kh validate` to see all of the errors.
 
+### Browse the workspace in a browser
+
+```bash
+kh --dir examples/shop export --format html > shop.html
+open shop.html
+```
+
+The file contains the viewer and all of the workspace data. It needs no server and no network, so you can send it to another person.
+In the viewer you can:
+
+- Zoom and pan the graph, and use the minimap.
+- Click a node to see its parents, children and Markdown docs.
+- Click a diagram in the sidebar to see only that diagram.
+- Press ⌘K to search nodes.
+- Double-click a node to focus on its neighbors. In focus mode, double-click a node to show or hide its children.
+- Click the status badge to see the diagnostics. An invalid workspace shows the parts of the graph that linked correctly.
+
+The file does not change when you edit the workspace. Run the command again.
+`kh export` without `--format html` gives the same data as JSON.
+
 ### Errors
 
 Errors go to stderr. They include a recovery hint.
@@ -215,3 +235,16 @@ The skill copies that file into each specification. Thus an agent can use the sp
 cargo build
 cargo test
 ```
+
+The viewer is a React app in `ui/`. You must have [Bun](https://bun.sh) installed to change it.
+
+```bash
+cd ui && bun install
+bun run dev                                  # shows examples/shop; reloads the data on each page load
+KHIPU_DIR=../examples/broken bun run dev     # shows another workspace
+make test-ui                                 # tests the graph logic
+make ui                                      # builds ui/dist/index.html
+make check-ui                                # fails if ui/dist/index.html is older than ui/
+```
+
+`kh` embeds `ui/dist/index.html` when you compile it. Commit that file after `make ui`, so `make install` does not need Bun.
