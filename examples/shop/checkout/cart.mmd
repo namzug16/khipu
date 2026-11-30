@@ -1,0 +1,5 @@
+flowchart TD
+    %% @doc checkout_address ../docs/checkout/address.md
+    cart_view[Cart] -->|checkout| checkout_address[Shipping address]
+    cart_view -->|continue shopping| catalog_browse
+    checkout_address --> checkout_payment

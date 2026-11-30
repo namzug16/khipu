@@ -1,0 +1,12 @@
+flowchart TD
+    %% @doc order_create docs/missing.md
+    %% @doc order_create ../../SPEC.md
+    %% @doc order_ghost docs/order.md
+    %% @owner order_create team-a
+    order_create[Create order] --> order_pay[Pay]
+    order_pay --> order_ship
+    order_pay --> order_cancel[Cancel]
+    order_pay --> order_cancel
+    order_cancel --- order_create
+    1order[Bad ID]
+    order_pay -->|"<b>bold</b>"| order_cancel

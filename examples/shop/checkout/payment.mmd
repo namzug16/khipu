@@ -1,0 +1,7 @@
+flowchart TD
+    %% @doc checkout_payment ../docs/checkout/payment.md
+    checkout_payment[(Payment)] -->|approved| order_confirmed[Order confirmed]
+    checkout_payment -->|rejected| checkout_payment_retry[Retry payment]
+    checkout_payment_retry --> checkout_payment
+    checkout_payment_retry -->|give up| cart_view
+    order_confirmed --> shipping_label

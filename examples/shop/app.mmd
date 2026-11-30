@@ -1,0 +1,8 @@
+flowchart TD
+    %% Entry point of the shop application.
+    %% @doc app_home docs/home.md
+    app_start([Open app]) --> auth_start
+    app_home[Home] --> catalog_browse
+    app_home --> cart_view
+    app_home -->|open settings| account_settings[Account settings]
+    account_settings -->|sign out| auth_start

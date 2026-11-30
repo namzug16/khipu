@@ -1,0 +1,9 @@
+flowchart TD
+    %% @doc auth_login ../docs/auth/login.md
+    %% @doc auth_reset ../docs/auth/login.md
+    auth_start[Authentication] --> auth_login[Login]
+    auth_login -->|success| app_home
+    auth_login -->|failure| auth_error[Invalid credentials]
+    auth_error -->|retry| auth_login
+    auth_login -->|forgot password| auth_reset[Reset password]
+    auth_reset --> auth_login

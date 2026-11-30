@@ -1,0 +1,4 @@
+flowchart TD
+    %% @doc billing_refund ../docs/billing/refund.md
+    billing_refund[Refund] -->|approved| billing_refund_issued[Refund issued]
+    billing_refund -->|denied| support_ticket

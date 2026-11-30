@@ -1,0 +1,6 @@
+flowchart TD
+    %% @doc shipping_dispatch ../docs/fulfillment/shipping.md
+    shipping_label[Create shipping label] --> shipping_dispatch[Dispatch] --> shipping_delivered[Delivered]
+    shipping_dispatch -->|lost| support_ticket[Support ticket]
+    support_ticket -->|refund| billing_refund
+    support_ticket -->|resend| shipping_label

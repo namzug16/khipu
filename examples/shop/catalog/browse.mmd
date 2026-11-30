@@ -1,0 +1,6 @@
+flowchart TD
+    catalog_browse[Browse catalog] --> catalog_search[Search]
+    catalog_browse --> catalog_product[Product page]
+    catalog_search --> catalog_product
+    catalog_product -->|add to cart| cart_view
+    catalog_product -->|out of stock| catalog_notify[Notify when available]

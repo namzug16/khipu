@@ -1,0 +1,6 @@
+flowchart TD
+    %% A separate component: it has no link to the shop flow.
+    ops_alert[Alert fires] --> ops_oncall[On-call engineer]
+    ops_oncall -->|escalate| ops_incident[Incident]
+    ops_oncall -->|resolve| ops_postmortem[Postmortem]
+    ops_incident --> ops_postmortem

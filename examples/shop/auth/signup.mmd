@@ -1,0 +1,7 @@
+flowchart LR
+    %% @doc auth_signup "../docs/auth/sign up.md"
+    auth_start -->|new user| auth_signup[Sign up]
+    auth_signup -->|email taken| auth_error
+    auth_signup --> auth_verify_email{Email verified?}
+    auth_verify_email -->|yes| app_home
+    auth_verify_email -->|no| auth_signup
