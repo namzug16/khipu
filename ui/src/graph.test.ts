@@ -41,6 +41,11 @@ test("opening a node adds its children", () => {
   expect(sorted(graph.nodeIds)).toEqual(["a", "b", "c", "d", "e"])
 })
 
+test("focus mode skips nodes that an edit removed", () => {
+  const graph = visibleGraph(workspace, { mode: "focus", root: "gone", depth: 2, opened: ["also_gone"] })
+  expect(graph.nodeIds.size).toBe(0)
+})
+
 test("layout places parents above children", () => {
   const positions = layout(visibleGraph(workspace, { mode: "graph", diagram: null }))
   expect(positions.get("a")!.y).toBeLessThan(positions.get("b")!.y)

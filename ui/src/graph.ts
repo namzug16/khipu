@@ -26,15 +26,17 @@ export function visibleGraph(workspace: Workspace, view: View): VisibleGraph {
     return { nodeIds, edges: indexed.filter(({ edge }) => inDiagram(edge.source.file)) }
   }
 
-  const nodeIds = new Set([view.root])
-  let frontier = [view.root]
+  // After an edit the root or an opened node can be gone; show only nodes that still exist.
+  const known = new Set(workspace.nodes.map((node) => node.id))
+  const nodeIds = new Set(known.has(view.root) ? [view.root] : [])
+  let frontier = [...nodeIds]
   for (let step = 0; step < view.depth; step++) {
     frontier = workspace.edges
       .flatMap((edge) => (frontier.includes(edge.from) ? [edge.to] : frontier.includes(edge.to) ? [edge.from] : []))
       .filter((id) => !nodeIds.has(id))
     frontier.forEach((id) => nodeIds.add(id))
   }
-  for (const opened of view.opened) {
+  for (const opened of view.opened.filter((id) => known.has(id))) {
     nodeIds.add(opened)
     workspace.edges.filter((edge) => edge.from === opened).forEach((edge) => nodeIds.add(edge.to))
   }

@@ -9,14 +9,27 @@ import { SearchDialog } from "@/components/SearchDialog"
 import { Sidebar } from "@/components/Sidebar"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { loadWorkspace, type Workspace } from "@/data"
+import { embeddedWorkspace, fetchWorkspaceText, type Workspace } from "@/data"
 import { visibleGraph, type View } from "@/graph"
 
 export default function App() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   useEffect(() => {
-    loadWorkspace().then(setWorkspace, (error: Error) => setLoadError(error.message))
+    const embedded = embeddedWorkspace()
+    if (embedded) return setWorkspace(embedded)
+    // Served data follows the files: ask again every 2 s and redraw only when the export changed.
+    let lastText = ""
+    const refresh = (first: boolean) =>
+      fetchWorkspaceText().then(
+        (text) => {
+          if (text !== lastText) setWorkspace(JSON.parse((lastText = text)))
+        },
+        (error: Error) => first && setLoadError(error.message),
+      )
+    refresh(true)
+    const timer = setInterval(() => refresh(false), 2000)
+    return () => clearInterval(timer)
   }, [])
 
   if (loadError) return <p className="p-6 font-mono text-sm text-destructive">Cannot load the workspace: {loadError}</p>

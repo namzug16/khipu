@@ -30,14 +30,17 @@ export type Workspace = {
   documents: Record<string, string>
 }
 
-// `kh export --format html` puts the export in #khipu-data. In `bun run dev` the tag still holds the
-// placeholder string, so the dev server's /khipu-data.json gives the data instead.
-export async function loadWorkspace(): Promise<Workspace> {
+// `kh export --format html` puts the export in #khipu-data. Under `kh ui` and `bun run dev` the tag still
+// holds the placeholder string, and the server gives fresh data at /khipu-data.json.
+export function embeddedWorkspace(): Workspace | null {
   const embedded = JSON.parse(document.getElementById("khipu-data")?.textContent ?? "null")
-  if (typeof embedded === "object" && embedded !== null) return embedded
-  const response = await fetch("/khipu-data.json")
+  return typeof embedded === "object" ? embedded : null
+}
+
+export async function fetchWorkspaceText(): Promise<string> {
+  const response = await fetch("/khipu-data.json", { cache: "no-store" })
   if (!response.ok) throw new Error(await response.text())
-  return response.json()
+  return response.text()
 }
 
 const DIAGRAM_HUES = [210, 150, 30, 280, 350, 60, 190, 320]

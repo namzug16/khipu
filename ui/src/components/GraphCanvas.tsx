@@ -36,6 +36,7 @@ export function GraphCanvas({
   const { fitView, setCenter, getZoom } = useReactFlow()
   const [nodes, setNodes, onNodesChange] = useNodesState<NodeCardType>([])
   const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const laidOutWorkspace = useRef<Workspace | null>(null)
   const centeredRequest = useRef<{ id: string } | null>(null)
   const centerOnRef = useRef(centerOn)
   // Declared before the layout effect, so the layout effect reads the current request.
@@ -53,8 +54,11 @@ export function GraphCanvas({
         return { id, type: "card", position: positions.get(id)!, data: { node, color } }
       }),
     )
-    if (centeredRequest.current === centerOnRef.current) requestAnimationFrame(() => fitView({ duration: 300, padding: 0.15, maxZoom: 1.1 }))
-  }, [graph, byId, workspace.diagrams, setNodes, fitView])
+    // New data from a file edit keeps the camera where the user put it.
+    const dataChanged = laidOutWorkspace.current !== null && laidOutWorkspace.current !== workspace
+    laidOutWorkspace.current = workspace
+    if (!dataChanged && centeredRequest.current === centerOnRef.current) requestAnimationFrame(() => fitView({ duration: 300, padding: 0.15, maxZoom: 1.1 }))
+  }, [graph, byId, workspace, setNodes, fitView])
 
   // The node can arrive one render after the request, when the request also changed the visible graph.
   useEffect(() => {
