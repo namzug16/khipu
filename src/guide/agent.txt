@@ -44,6 +44,10 @@ Options:
   --format F           json (default), text, or mermaid (graph results only).
                        html (export only) gives an interactive viewer for a
                        person. Do not read it yourself.
+
+To show the graph to a person, tell them to run "kh ui". It serves a viewer
+in the browser that follows edits. It does not stop by itself, so do not run
+it in a command that you wait for.
   --dir PATH           Workspace root. Default: current directory.
 
 Typical session:

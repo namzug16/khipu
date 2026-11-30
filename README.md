@@ -146,11 +146,15 @@ Graph queries fail while the workspace has errors. Run `kh validate` to see all 
 ### Browse the workspace in a browser
 
 ```bash
-kh --dir examples/shop export --format html > shop.html
-open shop.html
+kh --dir examples/shop ui
 ```
 
-The file contains the viewer and all of the workspace data. It needs no server and no network, so you can send it to another person.
+`kh ui` serves an interactive viewer at `http://127.0.0.1:4747` and opens your browser. Press Ctrl+C to stop it.
+The page follows your edits: it reads the files again every 2 seconds and draws the changes. The camera does not move.
+
+- `--port N` sets the port. `--port 0` picks a free port.
+- `--no-open` does not open a browser. Use it on a remote machine.
+
 In the viewer you can:
 
 - Zoom and pan the graph, and use the minimap.
@@ -160,7 +164,14 @@ In the viewer you can:
 - Double-click a node to focus on its neighbors. In focus mode, double-click a node to show or hide its children.
 - Click the status badge to see the diagnostics. An invalid workspace shows the parts of the graph that linked correctly.
 
-The file does not change when you edit the workspace. Run the command again.
+The server listens only on `127.0.0.1` and answers only `GET` requests for `127.0.0.1` or `localhost`.
+
+To share a snapshot, write one self-contained HTML file. It needs no server and no network, but it does not follow edits:
+
+```bash
+kh --dir examples/shop export --format html > shop.html
+```
+
 `kh export` without `--format html` gives the same data as JSON.
 
 ### Errors
@@ -240,7 +251,7 @@ The viewer is a React app in `ui/`. You must have [Bun](https://bun.sh) installe
 
 ```bash
 cd ui && bun install
-bun run dev                                  # shows examples/shop; reloads the data on each page load
+bun run dev                                  # shows examples/shop and follows edits, like kh ui
 KHIPU_DIR=../examples/broken bun run dev     # shows another workspace
 make test-ui                                 # tests the graph logic
 make ui                                      # builds ui/dist/index.html
