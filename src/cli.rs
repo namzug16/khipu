@@ -98,6 +98,15 @@ pub enum Command {
     /// The whole workspace in one result: diagrams, nodes, edges, diagnostics and Markdown. Works with errors.
     /// --format html writes a self-contained interactive viewer.
     Export,
+    /// Serve the interactive viewer on 127.0.0.1. The page follows edits to the files. Works with errors.
+    Ui {
+        /// Port to listen on. 0 picks a free port.
+        #[arg(long, value_name = "N", default_value_t = 4747)]
+        port: u16,
+        /// Do not open a browser.
+        #[arg(long)]
+        no_open: bool,
+    },
 }
 
 #[derive(Args)]
@@ -208,6 +217,7 @@ impl Command {
             Command::Subgraph(_) => "subgraph",
             Command::Validate => "validate",
             Command::Export => "export",
+            Command::Ui { .. } => "ui",
         }
     }
 
@@ -304,6 +314,12 @@ pub const COMMAND_SPECS: &[CommandSpec] = &[
         formats: &[Format::Json, Format::Html],
         output: "{schema_version, command, valid, diagrams: [{file, definitions, references, edges, expansions}], nodes: [Node], edges: [Edge], diagnostics: [Diagnostic], documents: {path: markdown}}",
         example: "kh export --format html > workspace.html",
+    },
+    CommandSpec {
+        name: "ui",
+        formats: DOCUMENTATION,
+        output: "serves the viewer until stopped; prints the URL on stderr",
+        example: "kh ui --port 4747",
     },
 ];
 

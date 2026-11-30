@@ -131,7 +131,7 @@ pub fn render_json(value: &Value) -> String {
 }
 
 /// The viewer app from `ui/`, built by `make ui` into one file with a placeholder for the data.
-const VIEWER: &str = include_str!("../ui/dist/index.html");
+pub const VIEWER: &str = include_str!("../ui/dist/index.html");
 const VIEWER_DATA_PLACEHOLDER: &str = "\"__KHIPU_DATA__\"";
 
 /// Puts the export into the viewer's JSON data tag.
