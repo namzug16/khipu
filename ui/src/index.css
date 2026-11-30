@@ -131,3 +131,20 @@
     @apply font-sans;
     }
 }
+/* Markdown docs in the node panel. */
+.markdown {
+  @apply space-y-3 text-sm leading-relaxed;
+}
+.markdown h1 { @apply text-lg font-semibold; }
+.markdown h2 { @apply pt-2 text-base font-semibold; }
+.markdown h3 { @apply font-semibold; }
+.markdown ul { @apply list-disc space-y-1 pl-5; }
+.markdown ol { @apply list-decimal space-y-1 pl-5; }
+.markdown a { @apply text-primary underline underline-offset-2; }
+.markdown code { @apply rounded bg-muted px-1 py-0.5 font-mono text-xs; }
+.markdown pre { @apply overflow-x-auto rounded-lg bg-muted p-3; }
+.markdown pre code { @apply bg-transparent p-0; }
+.markdown blockquote { @apply border-l-2 pl-3 text-muted-foreground; }
+.markdown table { @apply w-full border-collapse text-xs; }
+.markdown th, .markdown td { @apply border px-2 py-1 text-left; }
+.markdown hr { @apply border-border; }
