@@ -125,3 +125,20 @@ fn export_works_on_an_invalid_workspace() {
     assert_eq!(result["valid"], false);
     assert!(result["diagnostics"].to_string().contains("UNRESOLVED_NODE"));
 }
+
+#[test]
+fn html_export_embeds_the_json_export() {
+    let html = kh("spec", &["export", "--format", "html"]);
+    assert_eq!(html.exit_code, 0, "stderr: {}", html.stderr);
+    let start = html.stdout.find(r#"<script id="khipu-data" type="application/json">"#).unwrap();
+    let data = &html.stdout[start..];
+    let data = &data[data.find('>').unwrap() + 1..data.find("</script>").unwrap()];
+    let embedded: Value = serde_json::from_str(data).unwrap();
+    assert_eq!(embedded, json(&kh("spec", &["export"])));
+}
+
+#[test]
+fn html_format_is_only_for_export() {
+    let run = kh("spec", &["nodes", "--format", "html"]);
+    assert_eq!(run.exit_code, 2);
+}

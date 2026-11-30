@@ -141,7 +141,9 @@ fn run(command: &Command, root: &Path, format: Format) -> Result<(String, u8), C
     if let Command::Export = command {
         let (workspace, diagnostics) = load(root)?;
         let documents = documents_json(&workspace, workspace.nodes.keys())?;
-        return Ok((render(&output::export_json(&workspace, &diagnostics, documents)), 0));
+        let value = output::export_json(&workspace, &diagnostics, documents);
+        let text = if format == Format::Html { output::render_viewer(&value) } else { render(&value) };
+        return Ok((text, 0));
     }
 
     let (workspace, diagnostics) = load(root)?;

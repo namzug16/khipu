@@ -20,7 +20,7 @@ pub struct Cli {
     #[arg(long, global = true, value_name = "PATH", default_value = ".")]
     pub dir: PathBuf,
 
-    /// Output format. Default: json for graph and validation commands, text for documentation.
+    /// Output format. Default: json for graph and validation commands, text for documentation. html: export only.
     #[arg(long, global = true, value_enum)]
     pub format: Option<Format>,
 
@@ -33,6 +33,7 @@ pub enum Format {
     Json,
     Text,
     Mermaid,
+    Html,
 }
 
 impl Format {
@@ -41,6 +42,7 @@ impl Format {
             Format::Json => "json",
             Format::Text => "text",
             Format::Mermaid => "mermaid",
+            Format::Html => "html",
         }
     }
 }
@@ -94,6 +96,7 @@ pub enum Command {
     /// Check syntax, linking and expansions. Reports every error and warning.
     Validate,
     /// The whole workspace in one result: diagrams, nodes, edges, diagnostics and Markdown. Works with errors.
+    /// --format html writes a self-contained interactive viewer.
     Export,
 }
 
@@ -298,9 +301,9 @@ pub const COMMAND_SPECS: &[CommandSpec] = &[
     },
     CommandSpec {
         name: "export",
-        formats: &[Format::Json],
+        formats: &[Format::Json, Format::Html],
         output: "{schema_version, command, valid, diagrams: [{file, definitions, references, edges, expansions}], nodes: [Node], edges: [Edge], diagnostics: [Diagnostic], documents: {path: markdown}}",
-        example: "kh export",
+        example: "kh export --format html > workspace.html",
     },
 ];
 
